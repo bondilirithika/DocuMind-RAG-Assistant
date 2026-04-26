@@ -1,146 +1,162 @@
-# AI Knowledge Assistant with RAG Pipeline
+# DocuMind RAG Assistant
 
-An end-to-end retrieval-augmented generation project that ingests documents, builds embeddings, indexes vectors, retrieves relevant chunks, and generates grounded responses through an LLM.
+DocuMind RAG Assistant is an end-to-end AI knowledge assistant that ingests documents, creates embeddings, performs vector retrieval, and generates context-aware answers from your content.
 
-## Highlights
+## Why this project
 
 - Built a RAG-based knowledge assistant using embeddings and vector search
 - Designed retrieval pipeline for context-aware LLM responses
 - Implemented chunking, indexing, and semantic search
-- Exposed APIs via FastAPI / Spring Boot
+- Exposed APIs via FastAPI
 - Optimized latency and token usage
 
-## Features
+## Core features
 
-- PDF/Docs ingestion (`.pdf`, `.docx`, `.txt`, `.md`)
-- Embeddings with `sentence-transformers`
-- Vector DB support:
-  - `FAISS` for local and fast retrieval
-  - `Pinecone` for managed vector search
-- Retrieval + LLM response with configurable provider (`OpenAI`, `Gemini`, or `Ollama`)
-- FastAPI backend and lightweight browser UI
+- Document ingestion for PDF, DOCX, TXT, and MD
+- Semantic chunking with overlap
+- Embeddings using sentence-transformers
+- Vector database support:
+  - FAISS for local fast development
+  - Pinecone for managed production retrieval
+- Config-driven LLM provider switch:
+  - OpenAI
+  - Gemini
+  - Ollama local or Ollama cloud API
+- FastAPI backend plus browser UI
 
-## Architecture
+## High-level architecture
 
-1. Upload documents through `/ingest`
-2. Extract text and chunk with overlap
-3. Generate embeddings for each chunk
-4. Store embeddings and metadata in FAISS or Pinecone
-5. On `/chat`, embed query, retrieve top-k chunks
-6. Provide retrieved context to LLM and return grounded response
+1. Upload files to /ingest
+2. Extract text and split into chunks
+3. Embed each chunk
+4. Store vectors and metadata in FAISS or Pinecone
+5. Receive a question on /chat
+6. Retrieve top-k relevant chunks
+7. Generate grounded answer using configured LLM provider
 
-## Quick Start
+## Tech stack
 
-### 1) Install dependencies
+- Backend: FastAPI, Uvicorn
+- NLP and retrieval: sentence-transformers, FAISS, Pinecone
+- LLM providers: OpenAI, Gemini, Ollama
+- Document parsing: pypdf, python-docx
+- Frontend: HTML, CSS, JavaScript
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
+## Local setup
 
-### 2) Configure environment
+1. Create virtual environment
+   python -m venv .venv
 
-```bash
-copy .env.example .env
-```
+2. Activate environment on Windows
+   .venv\Scripts\activate
 
-Set at least:
+3. Install dependencies
+   pip install -r requirements.txt
 
-- `LLM_PROVIDER` (`openai`, `gemini`, or `ollama`)
-- `VECTOR_DB=faiss` (default) or `VECTOR_DB=pinecone`
+4. Create environment file
+   copy .env.example .env
 
-Provider-specific setup:
+5. Run app
+   python run.py
 
-- `openai`: set `OPENAI_API_KEY` and optional `OPENAI_MODEL`
-- `gemini`: set `GEMINI_API_KEY` and optional `GEMINI_MODEL`
-- `ollama`: set `OLLAMA_BASE_URL` and `OLLAMA_MODEL` (optional `OLLAMA_API_KEY`)
+6. Open
+   http://localhost:8000
 
-If using Pinecone, also set:
+## Environment configuration
 
-- `PINECONE_API_KEY`
-- `PINECONE_INDEX`
+Common settings:
 
-### 3) Run server
+- LLM_PROVIDER=openai or gemini or ollama
+- VECTOR_DB=faiss or pinecone
 
-```bash
-python run.py
-```
+OpenAI:
 
-Open `http://localhost:8000`.
+- OPENAI_API_KEY
+- OPENAI_MODEL
+- OPENAI_BASE_URL
 
-## API
+Gemini:
 
-### `POST /ingest`
+- GEMINI_API_KEY
+- GEMINI_MODEL
+- GEMINI_BASE_URL
 
-- Form-data key: `files` (multiple)
-- Response: files processed, chunks indexed, selected vector DB
+Ollama local:
 
-### `POST /chat`
+- OLLAMA_BASE_URL=http://localhost:11434
+- OLLAMA_MODEL=llama3.1:8b
 
-Request body:
+Ollama cloud API:
 
-```json
-{
-  "query": "What does the policy say about refunds?",
-  "top_k": 4
-}
-```
+- OLLAMA_BASE_URL=https://ollama.com
+- OLLAMA_MODEL=gpt-oss:120b
+- OLLAMA_API_KEY
 
-Response body:
+Pinecone:
 
-- `answer`: LLM-generated response grounded in retrieved chunks
-- `sources`: source chunks with score and provenance
+- PINECONE_API_KEY
+- PINECONE_INDEX
+- PINECONE_CLOUD
+- PINECONE_REGION
 
-## Notes on Latency and Token Usage
+## API endpoints
 
-- Compact chunk size and overlap reduce redundant context
-- `top_k` controls retrieval budget and token footprint
-- Local FAISS path minimizes network calls for fast iteration
-- Prompt keeps context focused to avoid token waste
+GET /health
 
-## Spring Boot Option
+- Returns service status and active vector database
 
-This repo ships with FastAPI APIs now. You can mirror the same contract in Spring Boot if your stack requires Java services.
+POST /ingest
+
+- Multipart form key: files
+- Indexes uploaded documents
+
+POST /chat
+
+- Body example:
+  {
+    "query": "What skills are present?",
+    "top_k": 4
+  }
+- Returns answer and cited source chunks
 
 ## Deployment
 
-### Recommended production setup
-
-- Use `VECTOR_DB=pinecone` in production (FAISS files on container disk are ephemeral).
-- Set provider env vars based on your choice: `openai`, `gemini`, or `ollama`.
-- For Ollama Cloud API, use `OLLAMA_BASE_URL=https://ollama.com` and set `OLLAMA_API_KEY`.
-
-### Docker (works for Render, Railway, Fly.io, Azure Web App)
+### Docker
 
 Build image:
 
-```bash
-docker build -t rag-assistant:latest .
-```
+docker build -t documind-rag:latest .
 
-Run locally with env file:
+Run container:
 
-```bash
-docker run --env-file .env -p 8000:8000 rag-assistant:latest
-```
+docker run --env-file .env -p 8000:8000 documind-rag:latest
 
-### Render example
+### Render or Railway
 
-1. Push this repo to GitHub.
-2. Create a new Web Service in Render from that repo.
-3. Set runtime to Docker.
-4. Add environment variables from `.env`.
-5. Deploy.
+1. Push repository to GitHub
+2. Create new service from repository
+3. Use Docker runtime
+4. Add environment variables from .env
+5. Deploy and verify /health
 
-### Railway example
+### Production recommendation
 
-1. Create a new project and connect GitHub repo.
-2. Railway auto-detects Dockerfile.
-3. Add environment variables from `.env`.
-4. Deploy and open generated URL.
+- Prefer Pinecone over FAISS to avoid ephemeral container disk loss
+- Store provider keys in platform secret manager
+- Set conservative top_k and chunk sizes to control latency and token cost
 
-### Health check
+## Project structure
 
-- Path: `/health`
-- Expected response: `{ "status": "ok", "vector_db": "..." }`
+- app/main.py: API routes and orchestration
+- app/loaders.py: PDF and document ingestion
+- app/chunking.py: chunk strategy
+- app/embeddings.py: embedding model wrapper
+- app/vector_store.py: FAISS and Pinecone adapters
+- app/llm.py: dynamic provider router for OpenAI, Gemini, Ollama
+- ui/index.html: web interface
+
+## Resume-friendly summary
+
+- Built an AI Knowledge Assistant using a full RAG pipeline with document ingestion, embedding generation, vector indexing, and context-grounded response generation.
+- Implemented a provider-agnostic LLM layer that switches between OpenAI, Gemini, and Ollama via configuration only.
+- Designed retrieval quality controls with chunk deduplication and source-aware response citations.
