@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+.env
+data/raw/*
+!data/raw/.gitkeep
+data/index/*
+!data/index/.gitkeep
